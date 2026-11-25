@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ThemeController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:head')->group(function () {
         Route::get('/head/dashboard', [DashboardController::class, 'head'])->name('head.dashboard');
+
+        // Sudhu Head task toiri ar edit korte pare
+        Route::resource('tasks', TaskController::class)->only(['create', 'store', 'edit', 'update']);
     });
 
     Route::middleware('role:employee')->group(function () {
@@ -51,5 +55,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/projects/{project}', [ProjectController::class, 'show'])
             ->whereNumber('project')
             ->name('projects.show');
+    });
+
+    // Head ar Employee dujon-i task dekhte pare (Head: department er, Employee: nijer)
+    Route::middleware('role:head,employee')->group(function () {
+        Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
+        Route::get('/tasks/{task}', [TaskController::class, 'show'])
+            ->whereNumber('task')
+            ->name('tasks.show');
     });
 });

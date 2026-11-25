@@ -44,10 +44,15 @@
                     @endif
                 </div>
 
-                @if (auth()->user()->isDirector())
+                             @if (auth()->user()->isDirector())
                     <a href="{{ route('projects.edit', $project) }}"
                        class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
                         Edit project
+                    </a>
+                @elseif (auth()->user()->isHead() && $project->status === 'active')
+                    <a href="{{ route('tasks.create', ['project' => $project->id]) }}"
+                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                        + Add task
                     </a>
                 @endif
             </div>
@@ -106,7 +111,13 @@
                                     $badge = $statusStyles[$task->status] ?? $statusStyles['todo'];
                                 @endphp
                                 <tr>
-                                    <td class="py-3 pr-4 font-semibold">{{ $task->title }}</td>
+                                                                       <td class="py-3 pr-4 font-semibold">
+                                        @if (auth()->user()->isHead())
+                                            <a href="{{ route('tasks.show', $task) }}" class="hover:underline">{{ $task->title }}</a>
+                                        @else
+                                            {{ $task->title }}
+                                        @endif
+                                    </td>
                                     <td class="py-3 pr-4">{{ $task->assignee->name }}</td>
                                     <td class="py-3 pr-4">
                                         <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $priorityStyles[$task->priority] ?? $priorityStyles['medium'] }}">{{ ucfirst($task->priority) }}</span>

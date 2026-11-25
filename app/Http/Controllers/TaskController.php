@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
+use Illuminate\View\View;
+
+class TaskController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $user = Auth::user();
+
+        $query = Task::with(['project', 'assignee'])
+            ->orderByRaw("status = 'done'")
+            ->orderBy('deadline');
+
+        $projects = collect();
+        $selectedProject = 0;
+
+        if ($user->isHead()) {
+            $query->whereHas('project', function ($q) use ($user) {
+                $q->where('department_id', $user->department_id);
+            });
+
+            $projects = Project::where('department_id', $user->department_id)
+                ->orderBy('title')
+                ->get();
+
+            $selectedProject = $request->integer('project');
+
+            if ($selectedProject > 0) {
+                $query->where('project_id', $selectedProject);
+            }
+        } else {
+            $query->where('assignee_id', $user->id);
+        }
+
+        $tasks = $query->get();
+
+        return view('tasks.index', compact('tasks', 'projects', 'selectedProject'));
+    }
+
+    public function show(Task $task): View
+    {
+        $this->ensureCanView($task);
+
+        $task->load(['project.department', 'assignee', 'creator']);
+
+        return view('tasks.show', compact('task'));
+    }
+
+    public function create(Request $request): View|RedirectResponse
+    {
+        $user = Auth::user();
+
+        $projects = $this->activeProjects($user);
+        $employees = $this->departmentEmployees($user);
+
+        if ($projects->isEmpty()) {
+            return redirect()
+                ->route('tasks.index')
+                ->with('error', 'There are no active projects in your department yet.');
+        }
+
+        if ($employees->isEmpty()) {
+            return redirect()
+                ->route('tasks.index')
+                ->with('error', 'Your department has no active employees yet. Ask the Director to add employees first.');
+        }
+
+        return view('tasks.create', [
+            'projects' => $projects,
+            'employees' => $employees,
+            'selectedProject' => $request->integer('project'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $data = $request->validate([
+            'project_id' => [
+                'required',
+                Rule::exists('projects', 'id')
+                    ->where('department_id', $user->department_id)
+                    ->where('status', Project::STATUS_ACTIVE),
+            ],
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'assignee_id' => ['required', $this->assigneeRule($user->department_id)],
+            'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
+            'deadline' => ['required', 'date', 'after_or_equal:today'],
+        ]);
+
+        Task::create([
+            ...$data,
+            'created_by' => $user->id,
+            'status' => Task::STATUS_TODO,
+        ]);
+
+        // Phase 10: assignee ke notification pathano hobe
+        // Phase 12: assignee er workload abar hisab kora hobe
+
+        return redirect()
+            ->route('tasks.index')
+            ->with('success', 'Task created and assigned successfully.');
+    }
+
+    public function edit(Task $task): View|RedirectResponse
+    {
+        $this->ensureHeadOwns($task);
+
+        if ($task->status === Task::STATUS_DONE) {
+            return redirect()
+                ->route('tasks.show', $task)
+                ->with('error', 'Approved (Done) tasks cannot be edited.');
+        }
+
+        $task->load('project');
+
+        return view('tasks.edit', [
+            'task' => $task,
+            'employees' => $this->departmentEmployees(Auth::user()),
+            'assigneeLocked' => $this->isAssigneeLocked($task),
+        ]);
+    }
+
+    public function update(Request $request, Task $task): RedirectResponse
+    {
+        $this->ensureHeadOwns($task);
+
+        if ($task->status === Task::STATUS_DONE) {
+            return redirect()
+                ->route('tasks.show', $task)
+                ->with('error', 'Approved (Done) tasks cannot be edited.');
+        }
+
+        $user = Auth::user();
+
+        $rules = [
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
+            'deadline' => ['required', 'date'],
+        ];
+
+        // Review ba Done task er assignee bodlano jabe na
+        if (! $this->isAssigneeLocked($task)) {
+            $rules['assignee_id'] = ['required', $this->assigneeRule($user->department_id)];
+        }
+
+        $data = $request->validate($rules);
+
+        // Notun employee ke dile kaj abar To Do theke shuru hobe
+        if (isset($data['assignee_id']) && (int) $data['assignee_id'] !== (int) $task->assignee_id) {
+            $data['status'] = Task::STATUS_TODO;
+        }
+
+        $task->update($data);
+
+        // Phase 10: notun assignee ke notification
+        // Phase 12: dui employee er workload abar hisab
+
+        return redirect()
+            ->route('tasks.show', $task)
+            ->with('success', 'Task updated successfully.');
+    }
+
+    // Shudhu nijer department er active project
+    private function activeProjects(User $user): Collection
+    {
+        return Project::where('department_id', $user->department_id)
+            ->where('status', Project::STATUS_ACTIVE)
+            ->orderBy('title')
+            ->get();
+    }
+
+    // Shudhu nijer department er active employee
+    private function departmentEmployees(User $user): Collection
+    {
+        return User::where('department_id', $user->department_id)
+            ->where('role', User::ROLE_EMPLOYEE)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+    }
+
+    // Assignee obosshoi ei department er active employee hote hobe
+    private function assigneeRule(?int $departmentId): Exists
+    {
+        return Rule::exists('users', 'id')
+            ->where('role', User::ROLE_EMPLOYEE)
+            ->where('department_id', $departmentId)
+            ->where('is_active', true);
+    }
+
+    private function isAssigneeLocked(Task $task): bool
+    {
+        return ! in_array($task->status, [Task::STATUS_TODO, Task::STATUS_IN_PROGRESS], true);
+    }
+
+    // Head: nijer department er task. Employee: nijer task.
+    private function ensureCanView(Task $task): void
+    {
+        $user = Auth::user();
+
+        if ($user->isHead()) {
+            $task->loadMissing('project');
+            abort_if((int) $task->project->department_id !== (int) $user->department_id, 403);
+
+            return;
+        }
+
+        abort_if((int) $task->assignee_id !== (int) $user->id, 403);
+    }
+
+    private function ensureHeadOwns(Task $task): void
+    {
+        $task->loadMissing('project');
+
+        abort_if((int) $task->project->department_id !== (int) Auth::user()->department_id, 403);
+    }
+}
