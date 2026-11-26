@@ -88,6 +88,21 @@
                                             @if ($isHead && $task->status !== 'done')
                                                 <a href="{{ route('tasks.edit', $task) }}"
                                                    class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Edit</a>
+
+                                                @php
+                                                    $deleteText = $task->status === 'review'
+                                                        ? "Delete \"{$task->title}\"? This task has a submission waiting for review, and it will be lost."
+                                                        : "Delete \"{$task->title}\"? This cannot be undone.";
+                                                @endphp
+
+                                                <form method="POST" action="{{ route('tasks.destroy', $task) }}"
+                                                      onsubmit='return confirm(@json($deleteText))'>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="font-semibold text-rose-600 hover:underline dark:text-rose-400">
+                                                        Delete
+                                                    </button>
+                                                </form>
                                             @endif
                                         </div>
                                     </td>

@@ -6,7 +6,11 @@
 <x-layouts.app :title="$task->title">
     <div class="space-y-6">
         <a href="{{ route('tasks.index') }}" class="text-sm text-gray-600 hover:underline dark:text-gray-300">Back to tasks</a>
-
+         @if ($isHead && $task->status === 'done')
+            <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
+                This task is approved, so it can no longer be edited or deleted.
+            </div>
+        @endif
         <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -21,11 +25,29 @@
                     </div>
                 </div>
 
-                @if ($isHead && $task->status !== 'done')
-                    <a href="{{ route('tasks.edit', $task) }}"
-                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                        Edit task
-                    </a>
+                                @if ($isHead && $task->status !== 'done')
+                    @php
+                        $deleteText = $task->status === 'review'
+                            ? "Delete \"{$task->title}\"? This task has a submission waiting for review, and it will be lost."
+                            : "Delete \"{$task->title}\"? This cannot be undone.";
+                    @endphp
+
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('tasks.edit', $task) }}"
+                           class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                            Edit task
+                        </a>
+
+                        <form method="POST" action="{{ route('tasks.destroy', $task) }}"
+                              onsubmit='return confirm(@json($deleteText))'>
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-700">
+                                Delete task
+                            </button>
+                        </form>
+                    </div>
                 @endif
             </div>
 

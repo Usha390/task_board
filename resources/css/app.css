@@ -37,3 +37,10 @@
 @utility accent-ink {
     color: var(--accent-ink);
 }
+
+/* Clickable button e hand cursor */
+@layer base {
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+}

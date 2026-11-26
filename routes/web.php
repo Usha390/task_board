@@ -42,7 +42,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/head/dashboard', [DashboardController::class, 'head'])->name('head.dashboard');
 
         // Sudhu Head task toiri ar edit korte pare
-        Route::resource('tasks', TaskController::class)->only(['create', 'store', 'edit', 'update']);
+        Route::resource('tasks', TaskController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     });
 
     Route::middleware('role:employee')->group(function () {

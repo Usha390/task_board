@@ -101,6 +101,12 @@ class TaskController extends Controller
             'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
             'deadline' => ['required', 'date', 'after_or_equal:today'],
         ]);
+        $project = Project::find($data['project_id']);
+        if ($project && $data['deadline'] > $project->deadline->format('Y-m-d')) {
+            return back()->withErrors([
+                'deadline' => 'The task deadline cannot be later than the project deadline (' . $project->deadline->format('d M Y') . ').'
+            ])->withInput();
+        }
 
         Task::create([
             ...$data,
@@ -160,6 +166,11 @@ class TaskController extends Controller
         }
 
         $data = $request->validate($rules);
+        if (isset($data['deadline']) && $data['deadline'] > $task->project->deadline->format('Y-m-d')) {
+            return back()->withErrors([
+                'deadline' => 'The task deadline cannot be later than the project deadline (' . $task->project->deadline->format('d M Y') . ').'
+            ])->withInput();
+        }
 
         // Notun employee ke dile kaj abar To Do theke shuru hobe
         if (isset($data['assignee_id']) && (int) $data['assignee_id'] !== (int) $task->assignee_id) {
@@ -174,6 +185,28 @@ class TaskController extends Controller
         return redirect()
             ->route('tasks.show', $task)
             ->with('success', 'Task updated successfully.');
+    }
+
+        public function destroy(Task $task): RedirectResponse
+    {
+        $this->ensureHeadOwns($task);
+
+        if ($task->status === Task::STATUS_DONE) {
+            return redirect()
+                ->route('tasks.show', $task)
+                ->with('error', 'Approved (Done) tasks cannot be deleted.');
+        }
+
+        $title = $task->title;
+
+        $task->delete();
+
+        // Phase 9: project er baki shob task Done hole project nijei Completed hobe
+        // Phase 12: assignee er workload abar hisab kora hobe
+
+        return redirect()
+            ->route('tasks.index')
+            ->with('success', "Task '{$title}' was deleted.");
     }
 
     // Shudhu nijer department er active project
