@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BoardController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
@@ -41,12 +42,15 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:head')->group(function () {
         Route::get('/head/dashboard', [DashboardController::class, 'head'])->name('head.dashboard');
 
-        // Sudhu Head task toiri ar edit korte pare
+        // Sudhu Head task toiri, edit ar delete korte pare
         Route::resource('tasks', TaskController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     });
 
     Route::middleware('role:employee')->group(function () {
         Route::get('/employee/dashboard', [DashboardController::class, 'employee'])->name('employee.dashboard');
+
+        // Sudhu Employee board e card drag kore status bodlate pare
+        Route::patch('/board/tasks/{task}/status', [BoardController::class, 'move'])->name('board.move');
     });
 
     // Director ar Head dujon-i project dekhte pare
@@ -57,11 +61,13 @@ Route::middleware('auth')->group(function () {
             ->name('projects.show');
     });
 
-    // Head ar Employee dujon-i task dekhte pare (Head: department er, Employee: nijer)
+    // Head ar Employee dujon-i task ar board dekhte pare (Head: department er, Employee: nijer)
     Route::middleware('role:head,employee')->group(function () {
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])
             ->whereNumber('task')
             ->name('tasks.show');
+
+        Route::get('/board', [BoardController::class, 'index'])->name('board.index');
     });
 });

@@ -1,4 +1,5 @@
 import './bootstrap';
+import './board';
 
 document.addEventListener('DOMContentLoaded', () => {
     // ---- Dark mode toggle ----
