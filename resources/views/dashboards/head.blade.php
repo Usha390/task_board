@@ -26,8 +26,10 @@
                     @foreach ($reviewQueue as $task)
                         <li class="flex items-center justify-between gap-4 py-3">
                             <div class="min-w-0">
-                                <p class="truncate font-semibold">{{ $task->title }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                <a href="{{ route('tasks.show', $task) }}" class="block truncate font-semibold hover:underline">
+                                    {{ $task->title }}
+                                </a>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                     {{ $task->project->title }} - submitted by {{ $task->assignee->name }}
                                 </p>
                             </div>

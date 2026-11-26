@@ -41,4 +41,19 @@ class Project extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    // Shob task Done hole Completed, noile Active
+    public function refreshStatus(): void
+    {
+        $total = $this->tasks()->count();
+        $open = $this->tasks()->where('status', '!=', Task::STATUS_DONE)->count();
+
+        $status = ($total > 0 && $open === 0)
+            ? self::STATUS_COMPLETED
+            : self::STATUS_ACTIVE;
+
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
+    }
 }

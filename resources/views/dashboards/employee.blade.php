@@ -42,7 +42,7 @@
                         @php $isOverdue = $task->deadline->lt(today()); @endphp
                         <li class="flex items-center justify-between gap-4 py-3">
                             <div class="min-w-0">
-                                <p class="truncate font-semibold">{{ $task->title }}</p>
+                                <a href="{{ route('tasks.show', $task) }}" class="block truncate font-semibold hover:underline">{{ $task->title }}</a>
                                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ $task->project->title }}</p>
                             </div>
                             <div class="flex shrink-0 items-center gap-3 text-sm">

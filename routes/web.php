@@ -6,6 +6,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ThemeController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +46,11 @@ Route::middleware('auth')->group(function () {
 
         // Sudhu Head task toiri, edit ar delete korte pare
         Route::resource('tasks', TaskController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+
+        // Sudhu Head submission review korte pare
+        Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/tasks/{task}/approve', [ReviewController::class, 'approve'])->name('tasks.approve');
+        Route::post('/tasks/{task}/corrections', [ReviewController::class, 'requestCorrections'])->name('tasks.corrections');
     });
 
     Route::middleware('role:employee')->group(function () {
@@ -51,6 +58,9 @@ Route::middleware('auth')->group(function () {
 
         // Sudhu Employee board e card drag kore status bodlate pare
         Route::patch('/board/tasks/{task}/status', [BoardController::class, 'move'])->name('board.move');
+
+        // Sudhu Employee kaj submit korte pare
+        Route::post('/tasks/{task}/submit', [SubmissionController::class, 'submit'])->name('tasks.submit');
     });
 
     // Director ar Head dujon-i project dekhte pare
@@ -61,12 +71,15 @@ Route::middleware('auth')->group(function () {
             ->name('projects.show');
     });
 
-    // Head ar Employee dujon-i task ar board dekhte pare (Head: department er, Employee: nijer)
+    // Head ar Employee dujon-i task, board ar submission file dekhte pare
     Route::middleware('role:head,employee')->group(function () {
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])
             ->whereNumber('task')
             ->name('tasks.show');
+        Route::get('/tasks/{task}/file', [SubmissionController::class, 'file'])
+            ->whereNumber('task')
+            ->name('tasks.file');
 
         Route::get('/board', [BoardController::class, 'index'])->name('board.index');
     });

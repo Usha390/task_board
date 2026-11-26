@@ -89,8 +89,8 @@
                                     <span class="text-xs {{ $overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300' }}">
                                         {{ $task->deadline->format('d M Y') }}
                                     </span>
-                                    @if ($overdue)
-                                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Overdue</span>
+                                     @if ($task->feedback && $task->status === 'in_progress')
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Corrections requested</span>
                                     @endif
                                 </div>
 

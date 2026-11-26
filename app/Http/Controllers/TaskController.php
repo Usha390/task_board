@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\View\View;
@@ -187,7 +188,7 @@ class TaskController extends Controller
             ->with('success', 'Task updated successfully.');
     }
 
-        public function destroy(Task $task): RedirectResponse
+           public function destroy(Task $task): RedirectResponse
     {
         $this->ensureHeadOwns($task);
 
@@ -198,10 +199,18 @@ class TaskController extends Controller
         }
 
         $title = $task->title;
+        $project = $task->project;
+
+        // Submission file thakle muche dai
+        if ($task->submission_file) {
+            Storage::disk('local')->deleteDirectory(dirname($task->submission_file));
+        }
 
         $task->delete();
 
-        // Phase 9: project er baki shob task Done hole project nijei Completed hobe
+        // Baki shob task Done hole project nijei Completed hobe
+        $project->refreshStatus();
+
         // Phase 12: assignee er workload abar hisab kora hobe
 
         return redirect()
