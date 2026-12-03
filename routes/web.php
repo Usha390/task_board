@@ -5,6 +5,7 @@ use App\Http\Controllers\BoardController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SubmissionController;
@@ -29,7 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:director')->group(function () {
         Route::get('/director/dashboard', [DashboardController::class, 'director'])->name('director.dashboard');
 
-        Route::resource('departments', DepartmentController::class)->except(['show', 'destroy']);
+        Route::resource('departments', DepartmentController::class)->except(['show']);
 
         Route::resource('employees', EmployeeController::class)
             ->parameters(['employees' => 'user'])
@@ -37,8 +38,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/employees/{user}/status', [EmployeeController::class, 'toggleStatus'])->name('employees.status');
         Route::post('/employees/{user}/appoint-head', [EmployeeController::class, 'appointHead'])->name('employees.appoint-head');
 
-        // Sudhu Director project toiri ar edit korte pare
-        Route::resource('projects', ProjectController::class)->only(['create', 'store', 'edit', 'update']);
+        // Sudhu Director project toiri ar edit korte pare, delete korte parbe jodi task assigned na thake 
+                Route::resource('projects', ProjectController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
     });
 
     Route::middleware('role:head')->group(function () {
@@ -71,7 +72,7 @@ Route::middleware('auth')->group(function () {
             ->name('projects.show');
     });
 
-    // Head ar Employee dujon-i task, board ar submission file dekhte pare
+    // Head ar Employee dujon-i task, board, submission file ar notification dekhte pare
     Route::middleware('role:head,employee')->group(function () {
         Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])
@@ -82,5 +83,9 @@ Route::middleware('auth')->group(function () {
             ->name('tasks.file');
 
         Route::get('/board', [BoardController::class, 'index'])->name('board.index');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
     });
 });

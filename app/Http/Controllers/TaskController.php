@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\TaskNotification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,20 +103,18 @@ class TaskController extends Controller
             'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
             'deadline' => ['required', 'date', 'after_or_equal:today'],
         ]);
-        $project = Project::find($data['project_id']);
-        if ($project && $data['deadline'] > $project->deadline->format('Y-m-d')) {
-            return back()->withErrors([
-                'deadline' => 'The task deadline cannot be later than the project deadline (' . $project->deadline->format('d M Y') . ').'
-            ])->withInput();
-        }
 
-        Task::create([
+        $task = Task::create([
             ...$data,
             'created_by' => $user->id,
             'status' => Task::STATUS_TODO,
         ]);
 
-        // Phase 10: assignee ke notification pathano hobe
+        // Assignee ke notification
+        User::find($task->assignee_id)?->notify(
+            new TaskNotification($task, 'assigned', "New task assigned to you: '{$task->title}'")
+        );
+
         // Phase 12: assignee er workload abar hisab kora hobe
 
         return redirect()
@@ -167,20 +166,23 @@ class TaskController extends Controller
         }
 
         $data = $request->validate($rules);
-        if (isset($data['deadline']) && $data['deadline'] > $task->project->deadline->format('Y-m-d')) {
-            return back()->withErrors([
-                'deadline' => 'The task deadline cannot be later than the project deadline (' . $task->project->deadline->format('d M Y') . ').'
-            ])->withInput();
-        }
 
         // Notun employee ke dile kaj abar To Do theke shuru hobe
-        if (isset($data['assignee_id']) && (int) $data['assignee_id'] !== (int) $task->assignee_id) {
+        $assigneeChanged = isset($data['assignee_id']) && (int) $data['assignee_id'] !== (int) $task->assignee_id;
+
+        if ($assigneeChanged) {
             $data['status'] = Task::STATUS_TODO;
         }
 
         $task->update($data);
 
-        // Phase 10: notun assignee ke notification
+        // Notun assignee ke notification
+        if ($assigneeChanged) {
+            User::find($task->assignee_id)?->notify(
+                new TaskNotification($task, 'assigned', "A task was reassigned to you: '{$task->title}'")
+            );
+        }
+
         // Phase 12: dui employee er workload abar hisab
 
         return redirect()
@@ -188,7 +190,7 @@ class TaskController extends Controller
             ->with('success', 'Task updated successfully.');
     }
 
-           public function destroy(Task $task): RedirectResponse
+    public function destroy(Task $task): RedirectResponse
     {
         $this->ensureHeadOwns($task);
 

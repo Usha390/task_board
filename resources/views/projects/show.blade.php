@@ -44,11 +44,29 @@
                     @endif
                 </div>
 
-                             @if (auth()->user()->isDirector())
-                    <a href="{{ route('projects.edit', $project) }}"
-                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                        Edit project
-                    </a>
+                     @if (auth()->user()->isDirector())
+                    @php
+                        $deleteText = $tasks->count() > 0
+                            ? "Delete \"{$project->title}\"? Its {$tasks->count()} task(s) and any submitted files will be deleted too. This cannot be undone."
+                            : "Delete \"{$project->title}\"? This cannot be undone.";
+                    @endphp
+
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('projects.edit', $project) }}"
+                           class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                            Edit project
+                        </a>
+
+                        <form method="POST" action="{{ route('projects.destroy', $project) }}"
+                              onsubmit='return confirm(@json($deleteText))'>
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-700">
+                                Delete project
+                            </button>
+                        </form>
+                    </div>
                 @elseif (auth()->user()->isHead() && $project->status === 'active')
                     <a href="{{ route('tasks.create', ['project' => $project->id]) }}"
                        class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">

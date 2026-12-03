@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Notifications\TaskNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -72,7 +73,12 @@ class SubmissionController extends Controller
             'reviewed_by' => null,
         ]);
 
-        // Phase 10: Head ke notification pathano hobe
+        // Department Head ke notification
+        $task->loadMissing('project.department.head');
+        $task->project->department->head?->notify(
+            new TaskNotification($task, 'submitted', "{$task->assignee->name} submitted '{$task->title}' for review")
+        );
+
         // Phase 12: employee er workload abar hisab kora hobe
 
         return redirect()

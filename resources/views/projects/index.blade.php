@@ -40,11 +40,16 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach ($projects as $project)
-                                @php
+                               
+                                 @php
                                     $percent = $project->tasks_count > 0
                                         ? (int) round($project->done_tasks_count / $project->tasks_count * 100)
                                         : 0;
                                     $isOverdue = $project->status === 'active' && $project->deadline->lt(today());
+
+                                    $deleteText = $project->tasks_count > 0
+                                        ? "Delete \"{$project->title}\"? Its {$project->tasks_count} task(s) and any submitted files will be deleted too. This cannot be undone."
+                                        : "Delete \"{$project->title}\"? This cannot be undone.";
                                 @endphp
 
                                 <tr>
@@ -82,6 +87,15 @@
                                             @if (auth()->user()->isDirector())
                                                 <a href="{{ route('projects.edit', $project) }}"
                                                    class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Edit</a>
+
+                                                <form method="POST" action="{{ route('projects.destroy', $project) }}"
+                                                      onsubmit='return confirm(@json($deleteText))'>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="font-semibold text-rose-600 hover:underline dark:text-rose-400">
+                                                        Delete
+                                                    </button>
+                                                </form>
                                             @endif
                                         </div>
                                     </td>

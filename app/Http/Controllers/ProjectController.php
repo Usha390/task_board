@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -118,6 +120,47 @@ class ProjectController extends Controller
         return redirect()
             ->route('projects.show', $project)
             ->with('success', 'Project updated successfully.');
+    }
+public function destroy(Project $project): RedirectResponse
+    {
+        // Approved (Done) task thakle delete kora jabe na
+        $approved = $project->tasks()->where('status', Task::STATUS_DONE)->count();
+
+        if ($approved > 0) {
+            return back()->with('error', "'{$project->title}' has {$approved} approved task(s), so it cannot be deleted.");
+        }
+
+        $title = $project->title;
+        $taskCount = $project->tasks()->count();
+
+        // Task gulor submission file er folder
+        $directories = $project->tasks()
+            ->whereNotNull('submission_file')
+            ->pluck('submission_file')
+            ->map(fn ($path) => dirname($path))
+            ->all();
+
+        DB::transaction(function () use ($project) {
+            // Ek ek kore delete, jate prottek employee er workload abar hisab hoy
+            $project->tasks->each->delete();
+
+            $project->delete();
+        });
+
+        // File muche dai (database ager pore, karon file rollback hoy na)
+        foreach ($directories as $directory) {
+            Storage::disk('local')->deleteDirectory($directory);
+        }
+
+        $message = "Project '{$title}' was deleted.";
+
+        if ($taskCount > 0) {
+            $message .= " Its {$taskCount} " . ($taskCount === 1 ? 'task was' : 'tasks were') . ' deleted too.';
+        }
+
+        return redirect()
+            ->route('projects.index')
+            ->with('success', $message);
     }
 
     // Jei department e Head ache sudhu sei department gulo

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+
 
 class DepartmentController extends Controller
 {
@@ -58,5 +61,41 @@ class DepartmentController extends Controller
         return redirect()
             ->route('departments.index')
             ->with('success', 'Department updated successfully.');
+    }
+
+     public function destroy(Department $department): RedirectResponse
+    {
+        // Project thakle delete kora jabe na (record rakhar jonno)
+        $projects = $department->projects()->count();
+
+        if ($projects > 0) {
+            return redirect()
+                ->route('departments.index')
+                ->with('error', "'{$department->name}' has {$projects} project(s) on record, so it cannot be deleted.");
+        }
+
+        $name = $department->name;
+        $people = $department->employees()->count();
+
+        DB::transaction(function () use ($department) {
+            // Head thakle take regular Employee banai
+            User::where('department_id', $department->id)
+                ->where('role', User::ROLE_HEAD)
+                ->update(['role' => User::ROLE_EMPLOYEE]);
+
+            // users.department_id nijei faka (null) hoye jay
+            $department->delete();
+        });
+
+        $message = "Department '{$name}' was deleted.";
+
+        if ($people > 0) {
+            $message .= " {$people} " . ($people === 1 ? 'person has' : 'people have')
+                . ' no department now. Assign a new department from the Employees page.';
+        }
+
+        return redirect()
+            ->route('departments.index')
+            ->with('success', $message);
     }
 }

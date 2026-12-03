@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Notifications\TaskNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ReviewController extends Controller
@@ -84,7 +86,11 @@ class ReviewController extends Controller
             'reviewed_by' => Auth::id(),
         ]);
 
-        // Phase 10: employee ke correction notification
+        // Employee ke correction notification
+        $task->assignee->notify(
+            new TaskNotification($task, 'returned', "Corrections requested on '{$task->title}': " . Str::limit($data['feedback'], 120))
+        );
+
         // Phase 12: employee er workload abar hisab (task abar pending hoyeche)
 
         return redirect()

@@ -32,6 +32,11 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach ($departments as $department)
+                                @php
+                                    $deleteText = $department->employees_count > 0
+                                        ? "Delete department \"{$department->name}\"? Its {$department->employees_count} people will be left without a department (the Head, if any, becomes a regular employee). This cannot be undone."
+                                        : "Delete department \"{$department->name}\"? This cannot be undone.";
+                                @endphp
                                 <tr>
                                     <td class="py-3 pr-4">
                                         <p class="font-semibold">{{ $department->name }}</p>
@@ -48,9 +53,20 @@
                                     </td>
                                     <td class="py-3 text-right">{{ $department->employees_count }}</td>
                                     <td class="py-3 text-right">{{ $department->projects_count }}</td>
-                                    <td class="py-3 text-right">
-                                        <a href="{{ route('departments.edit', $department) }}"
-                                           class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Edit</a>
+                                    <td class="py-3">
+                                        <div class="flex items-center justify-end gap-3">
+                                            <a href="{{ route('departments.edit', $department) }}"
+                                               class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Edit</a>
+
+                                            <form method="POST" action="{{ route('departments.destroy', $department) }}"
+                                                  onsubmit='return confirm(@json($deleteText))'>
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="font-semibold text-rose-600 hover:underline dark:text-rose-400">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

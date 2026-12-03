@@ -27,6 +27,8 @@
                 </button>
 
                 <div class="ml-auto flex items-center gap-4">
+                    <x-notification-bell />
+
                     <button id="theme-toggle" type="button" data-url="{{ route('theme.update') }}"
                             class="rounded-lg border border-gray-300 px-3 py-1 text-sm hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
                             aria-label="Toggle dark mode">
@@ -53,7 +55,7 @@
                 </div>
             </header>
 
-                                   {{-- Page content --}}
+            {{-- Page content --}}
             <main class="flex-1 p-4 sm:p-6">
                 @if (session('success'))
                     <div class="mb-6 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
