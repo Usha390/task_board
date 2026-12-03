@@ -6,6 +6,7 @@
     ];
 
     $isHead = auth()->user()->isHead();
+    $newCount = count($newIds);
 @endphp
 
 <x-layouts.app title="Notifications">
@@ -14,15 +15,15 @@
             <div>
                 <h1 class="text-2xl font-extrabold">Notifications</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                    @if ($unreadCount > 0)
-                        You have {{ $unreadCount }} unread {{ $unreadCount === 1 ? 'notification' : 'notifications' }}.
+                    @if ($newCount > 0)
+                        You have {{ $newCount }} new {{ $newCount === 1 ? 'notification' : 'notifications' }}.
                     @else
                         You are all caught up.
                     @endif
                 </p>
             </div>
 
-            @if ($unreadCount > 0)
+            @if ($remainingUnread > 0)
                 <form method="POST" action="{{ route('notifications.read-all') }}">
                     @csrf
                     <button type="submit"
@@ -48,18 +49,18 @@
                         @php
                             $kind = $notification->data['kind'] ?? 'assigned';
                             [$icon, $iconBg] = $kinds[$kind] ?? $kinds['assigned'];
-                            $unread = $notification->read_at === null;
+                            $isNew = in_array($notification->id, $newIds, true);
                         @endphp
 
                         <li>
                             <form method="POST" action="{{ route('notifications.open', $notification->id) }}">
                                 @csrf
                                 <button type="submit"
-                                        class="flex w-full items-start gap-4 px-5 py-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $unread ? 'bg-blue-50/60 dark:bg-blue-500/10' : '' }}">
+                                        class="flex w-full items-start gap-4 px-5 py-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $isNew ? 'bg-blue-50/60 dark:bg-blue-500/10' : '' }}">
                                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg {{ $iconBg }}">{{ $icon }}</span>
 
                                     <span class="min-w-0 flex-1">
-                                        <span class="block text-sm {{ $unread ? 'font-bold' : 'font-medium' }}">
+                                        <span class="block text-sm {{ $isNew ? 'font-bold' : 'font-medium' }}">
                                             {{ $notification->data['message'] ?? 'Notification' }}
                                         </span>
                                         <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
@@ -67,7 +68,7 @@
                                         </span>
                                     </span>
 
-                                    @if ($unread)
+                                    @if ($isNew)
                                         <span class="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600"></span>
                                     @endif
                                 </button>

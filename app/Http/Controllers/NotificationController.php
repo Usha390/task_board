@@ -13,9 +13,23 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
+        $notifications = $user->notifications()->paginate(15);
+
+        // Ekhon je gulo notun (unread), seta mone rakhi, tarpor read kore dai
+        $newIds = $notifications->getCollection()
+            ->whereNull('read_at')
+            ->pluck('id')
+            ->all();
+
+        $notifications->getCollection()
+            ->whereNull('read_at')
+            ->each->markAsRead();
+
         return view('notifications.index', [
-            'notifications' => $user->notifications()->paginate(15),
-            'unreadCount' => $user->unreadNotifications()->count(),
+            'notifications' => $notifications,
+            'newIds' => $newIds,
+            // Onno page e ekhono unread thakle (15 er beshi hole)
+            'remainingUnread' => $user->unreadNotifications()->count(),
         ]);
     }
 

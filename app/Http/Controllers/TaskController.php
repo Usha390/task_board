@@ -50,12 +50,16 @@ class TaskController extends Controller
 
         return view('tasks.index', compact('tasks', 'projects', 'selectedProject'));
     }
-
     public function show(Task $task): View
     {
         $this->ensureCanView($task);
 
         $task->load(['project.department', 'assignee', 'creator']);
+
+        // Ei task er unread notification gulo read kore dai
+        Auth::user()->unreadNotifications
+            ->filter(fn ($notification) => (int) ($notification->data['task_id'] ?? 0) === (int) $task->id)
+            ->each->markAsRead();
 
         return view('tasks.show', compact('task'));
     }
