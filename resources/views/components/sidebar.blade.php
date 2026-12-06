@@ -7,6 +7,7 @@
             ['label' => 'Departments', 'icon' => '🏢', 'route' => 'departments.index'],
             ['label' => 'Employees', 'icon' => '👥', 'route' => 'employees.index'],
             ['label' => 'Projects', 'icon' => '📁', 'route' => 'projects.index'],
+            ['label' => 'Reports', 'icon' => '📊', 'route' => 'reports.index'],
         ],
         'head' => [
             ['label' => 'Dashboard', 'icon' => '🏠', 'route' => 'head.dashboard'],

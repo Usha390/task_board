@@ -7,6 +7,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\TaskController;
@@ -30,7 +31,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:director')->group(function () {
         Route::get('/director/dashboard', [DashboardController::class, 'director'])->name('director.dashboard');
 
-        Route::resource('departments', DepartmentController::class)->except(['show']);
+        Route::resource('departments', DepartmentController::class)->except(['show', 'destroy']);
 
         Route::resource('employees', EmployeeController::class)
             ->parameters(['employees' => 'user'])
@@ -38,8 +39,11 @@ Route::middleware('auth')->group(function () {
         Route::patch('/employees/{user}/status', [EmployeeController::class, 'toggleStatus'])->name('employees.status');
         Route::post('/employees/{user}/appoint-head', [EmployeeController::class, 'appointHead'])->name('employees.appoint-head');
 
-        // Sudhu Director project toiri ar edit korte pare, delete korte parbe jodi task assigned na thake 
-                Route::resource('projects', ProjectController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+        // Sudhu Director project toiri ar edit korte pare
+        Route::resource('projects', ProjectController::class)->only(['create', 'store', 'edit', 'update']);
+
+        // Sudhu Director simple report dekhte pare
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
     Route::middleware('role:head')->group(function () {

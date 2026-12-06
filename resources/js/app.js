@@ -1,6 +1,11 @@
 import './bootstrap';
 import './board';
 
+// Chart.js sudhu Reports page e load hoy, onno page e dhukbe na
+if (document.getElementById('reports-data')) {
+    import('./reports');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // ---- Dark mode toggle ----
     const themeBtn = document.getElementById('theme-toggle');
