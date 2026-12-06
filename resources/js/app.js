@@ -42,4 +42,31 @@ document.addEventListener('DOMContentLoaded', () => {
             sidebar.classList.toggle('hidden');
         });
     }
+
+    // ---- Double submit atkano ----
+    document.querySelectorAll('form').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            // Confirm e Cancel dile (submit bondho) kichu korbo na
+            if (event.defaultPrevented) {
+                return;
+            }
+
+            setTimeout(() => {
+                form.querySelectorAll('button[type="submit"]').forEach((button) => {
+                    button.disabled = true;
+                    button.classList.add('opacity-60', 'cursor-not-allowed');
+                });
+            }, 0);
+        });
+    });
+
+    // Browser er Back button e fire ashle button gulo abar chalu
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            document.querySelectorAll('button[type="submit"]').forEach((button) => {
+                button.disabled = false;
+                button.classList.remove('opacity-60', 'cursor-not-allowed');
+            });
+        }
+    });
 });
