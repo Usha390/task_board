@@ -17,13 +17,20 @@ use Illuminate\View\View;
 
 class TaskController extends Controller
 {
-    public function index(Request $request): View
+        public function index(Request $request): View
     {
         $user = Auth::user();
 
         $query = Task::with(['project', 'assignee'])
             ->orderByRaw("status = 'done'")
             ->orderBy('deadline');
+
+        // ?filter=overdue hole shudhu overdue task
+        $filter = $request->query('filter') === 'overdue' ? 'overdue' : 'all';
+
+        if ($filter === 'overdue') {
+            $query->overdue();
+        }
 
         $projects = collect();
         $selectedProject = 0;
@@ -48,7 +55,7 @@ class TaskController extends Controller
 
         $tasks = $query->get();
 
-        return view('tasks.index', compact('tasks', 'projects', 'selectedProject'));
+        return view('tasks.index', compact('tasks', 'projects', 'selectedProject', 'filter'));
     }
     public function show(Task $task): View
     {

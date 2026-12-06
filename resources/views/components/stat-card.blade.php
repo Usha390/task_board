@@ -1,4 +1,4 @@
-@props(['label', 'value', 'icon' => '📊', 'color' => 'slate', 'hint' => null])
+@props(['label', 'value', 'icon' => '📊', 'color' => 'slate', 'hint' => null, 'href' => null])
 
 @php
     $styles = [
@@ -12,9 +12,11 @@
     ];
 
     $s = $styles[$color] ?? $styles['slate'];
+    $tag = $href ? 'a' : 'div';
 @endphp
 
-<div class="rounded-2xl p-5 ring-1 {{ $s['tile'] }}">
+<{{ $tag }} @if ($href) href="{{ $href }}" @endif
+    class="block rounded-2xl p-5 ring-1 {{ $s['tile'] }} {{ $href ? 'transition hover:shadow-md' : '' }}">
     <div class="flex items-center justify-between gap-3">
         <div>
             <p class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ $label }}</p>
@@ -28,4 +30,4 @@
     @if ($hint)
         <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ $hint }}</p>
     @endif
-</div>
+</{{ $tag }}>

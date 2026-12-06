@@ -14,6 +14,8 @@
             <x-burnout-panel :flags="$atRisk" />
         </div>
 
+        <x-overdue-list :tasks="$overdueTasks" mode="director" />
+
         <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
             <h2 class="text-lg font-bold">Departments</h2>
 

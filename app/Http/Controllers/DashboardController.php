@@ -33,16 +33,20 @@ class DashboardController extends Controller
     {
         $stats = [
             'departments' => Department::count(),
-                  'employees' => User::whereIn('role', [User::ROLE_EMPLOYEE, User::ROLE_HEAD])->where('is_active', true)->count(),
+            'employees' => User::whereIn('role', [User::ROLE_EMPLOYEE, User::ROLE_HEAD])->where('is_active', true)->count(),
             'projects' => Project::where('status', Project::STATUS_ACTIVE)->count(),
-            'overdue' => Task::where('status', '!=', Task::STATUS_DONE)
-                ->whereDate('deadline', '<', today())
-                ->count(),
+            'overdue' => Task::overdue()->count(),
         ];
 
         $statusCounts = Task::selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
+
+        $overdueTasks = Task::overdue()
+            ->with(['project', 'assignee'])
+            ->orderBy('deadline')
+            ->limit(5)
+            ->get();
 
         $atRisk = WorkloadFlag::with('user.department')
             ->where('is_at_risk', true)
@@ -53,7 +57,7 @@ class DashboardController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('dashboards.director', compact('stats', 'statusCounts', 'atRisk', 'departments'));
+        return view('dashboards.director', compact('stats', 'statusCounts', 'overdueTasks', 'atRisk', 'departments'));
     }
 
     public function head(): View
@@ -82,11 +86,15 @@ class DashboardController extends Controller
                 ->where('status', Project::STATUS_ACTIVE)
                 ->count(),
             'review' => (int) $statusCounts->get(Task::STATUS_REVIEW, 0),
-            'overdue' => $departmentTasks()
-                ->where('status', '!=', Task::STATUS_DONE)
-                ->whereDate('deadline', '<', today())
-                ->count(),
+            'overdue' => $departmentTasks()->overdue()->count(),
         ];
+
+        $overdueTasks = $departmentTasks()
+            ->overdue()
+            ->with(['assignee', 'project'])
+            ->orderBy('deadline')
+            ->limit(5)
+            ->get();
 
         $reviewQueue = $departmentTasks()
             ->with(['assignee', 'project'])
@@ -106,7 +114,7 @@ class DashboardController extends Controller
             ? "Keep the {$user->department->name} team's work moving and reviews on time."
             : "Keep your team's work moving and reviews on time.";
 
-        return view('dashboards.head', compact('stats', 'statusCounts', 'reviewQueue', 'atRisk', 'subtitle'));
+        return view('dashboards.head', compact('stats', 'statusCounts', 'overdueTasks', 'reviewQueue', 'atRisk', 'subtitle'));
     }
 
     public function employee(): View
@@ -118,10 +126,7 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $overdue = Task::where('assignee_id', $user->id)
-            ->where('status', '!=', Task::STATUS_DONE)
-            ->whereDate('deadline', '<', today())
-            ->count();
+        $overdue = Task::where('assignee_id', $user->id)->overdue()->count();
 
         $upcoming = Task::with('project')
             ->where('assignee_id', $user->id)
