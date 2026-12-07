@@ -76,14 +76,15 @@ class DepartmentController extends Controller
 
         $name = $department->name;
         $people = $department->employees()->count();
-
         DB::transaction(function () use ($department) {
             // Head thakle take regular Employee banai
             User::where('department_id', $department->id)
                 ->where('role', User::ROLE_HEAD)
                 ->update(['role' => User::ROLE_EMPLOYEE]);
 
-            // users.department_id nijei faka (null) hoye jay
+            // Department er shob manush ke department chhara kori
+            User::where('department_id', $department->id)->update(['department_id' => null]);
+
             $department->delete();
         });
 
