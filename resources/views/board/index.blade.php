@@ -29,7 +29,7 @@
 
 <x-layouts.app :title="$isHead ? 'Kanban Board' : 'My Board'">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-4">
             <div>
                 <h1 class="text-2xl font-extrabold">{{ $isHead ? 'Kanban Board' : 'My Board' }}</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -41,7 +41,7 @@
                 </p>
             </div>
 
-            @if ($isHead)
+            @if ($projects->isNotEmpty())
                 <form method="GET" action="{{ route('board.index') }}" class="flex items-center gap-2">
                     <label for="project" class="text-sm text-gray-500 dark:text-gray-400">Project</label>
                     <select id="project" name="project" onchange="this.form.submit()"
@@ -76,7 +76,7 @@
                         @foreach ($items as $task)
                             @php
                                 $locked = ! ($canDrag && in_array($task->status, ['todo', 'in_progress'], true));
-                                $overdue = $task->status !== 'done' && $task->deadline->lt(today());
+                                $overdue = $task->isOverdue();
                             @endphp
 
                             <div data-id="{{ $task->id }}" data-locked="{{ $locked ? 1 : 0 }}"
@@ -89,7 +89,10 @@
                                     <span class="text-xs {{ $overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-gray-600 dark:text-gray-300' }}">
                                         {{ $task->deadline->format('d M Y') }}
                                     </span>
-                                     @if ($task->feedback && $task->status === 'in_progress')
+                                    @if ($overdue)
+                                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Overdue</span>
+                                    @endif
+                                    @if ($task->feedback && $task->status === 'in_progress')
                                         <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Corrections requested</span>
                                     @endif
                                 </div>

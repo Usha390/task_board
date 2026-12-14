@@ -18,11 +18,8 @@ class BoardController extends Controller
 
         $query = Task::with(['project', 'assignee'])->orderBy('deadline');
 
-        $projects = collect();
-        $selectedProject = 0;
-
         if ($user->isHead()) {
-            // Head: nijer department er shob task
+            // Head: nijer department er shob task ar shob project
             $query->whereHas('project', function ($q) use ($user) {
                 $q->where('department_id', $user->department_id);
             });
@@ -30,15 +27,20 @@ class BoardController extends Controller
             $projects = Project::where('department_id', $user->department_id)
                 ->orderBy('title')
                 ->get();
-
-            $selectedProject = $request->integer('project');
-
-            if ($selectedProject > 0) {
-                $query->where('project_id', $selectedProject);
-            }
         } else {
-            // Employee: shudhu nijer task
+            // Employee: shudhu nijer task, ar shudhu je project gulote tar task ache
             $query->where('assignee_id', $user->id);
+
+            $projects = Project::whereHas('tasks', function ($q) use ($user) {
+                $q->where('assignee_id', $user->id);
+            })->orderBy('title')->get();
+        }
+
+        // ?project=ID hole shudhu oi project er task
+        $selectedProject = $request->integer('project');
+
+        if ($selectedProject > 0) {
+            $query->where('project_id', $selectedProject);
         }
 
         $tasksByStatus = $query->get()->groupBy('status');
