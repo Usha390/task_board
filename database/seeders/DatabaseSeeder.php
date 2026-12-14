@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
         $password = env('DIRECTOR_PASSWORD');
 
         if (! $email || ! $password) {
-            $this->command->error('DIRECTOR_EMAIL ar DIRECTOR_PASSWORD age .env file e set koro.');
+            $this->command->error('Please set DIRECTOR_EMAIL and DIRECTOR_PASSWORD in the .env file first');
 
             return;
         }
