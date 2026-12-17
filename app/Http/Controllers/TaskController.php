@@ -97,7 +97,7 @@ class TaskController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+        public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
 
@@ -112,7 +112,13 @@ class TaskController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'assignee_id' => ['required', $this->assigneeRule($user->department_id)],
             'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
-            'deadline' => ['required', 'date', 'after_or_equal:today'],
+            'deadline' => [
+                'bail',
+                'required',
+                'date',
+                'after_or_equal:today',
+                $this->withinProjectDeadline(Project::find((int) $request->input('project_id'))),
+            ],
         ]);
 
         $task = Task::create([
@@ -125,8 +131,6 @@ class TaskController extends Controller
         User::find($task->assignee_id)?->notify(
             new TaskNotification($task, 'assigned', "New task assigned to you: '{$task->title}'")
         );
-
-        // Phase 12: assignee er workload abar hisab kora hobe
 
         return redirect()
             ->route('tasks.index')
@@ -152,7 +156,7 @@ class TaskController extends Controller
         ]);
     }
 
-    public function update(Request $request, Task $task): RedirectResponse
+        public function update(Request $request, Task $task): RedirectResponse
     {
         $this->ensureHeadOwns($task);
 
@@ -168,7 +172,7 @@ class TaskController extends Controller
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
             'priority' => ['required', Rule::in([Task::PRIORITY_LOW, Task::PRIORITY_MEDIUM, Task::PRIORITY_HIGH])],
-            'deadline' => ['required', 'date'],
+            'deadline' => ['bail', 'required', 'date', $this->withinProjectDeadline($task->project)],
         ];
 
         // Review ba Done task er assignee bodlano jabe na
@@ -193,8 +197,6 @@ class TaskController extends Controller
                 new TaskNotification($task, 'assigned', "A task was reassigned to you: '{$task->title}'")
             );
         }
-
-        // Phase 12: dui employee er workload abar hisab
 
         return redirect()
             ->route('tasks.show', $task)
@@ -284,5 +286,22 @@ class TaskController extends Controller
         $task->loadMissing('project');
 
         abort_if((int) $task->project->department_id !== (int) Auth::user()->department_id, 403);
+    }
+
+
+        // Task er deadline project er deadline er pore hote parbe na
+    private function withinProjectDeadline(?Project $project): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($project) {
+            if (! $project) {
+                return;
+            }
+
+            $taskDate = \Illuminate\Support\Carbon::parse($value)->startOfDay();
+
+            if ($taskDate->gt($project->deadline->copy()->startOfDay())) {
+                $fail('The task deadline cannot be later than the project deadline (' . $project->deadline->format('d M Y') . ').');
+            }
+        };
     }
 }

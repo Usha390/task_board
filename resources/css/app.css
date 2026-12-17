@@ -11,83 +11,50 @@
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
-/* ============================================================
-   Role onujayi rong — ekhon aro vibrant & eye-catching
-   ============================================================ */
-
-/* 🟣 Director — Electric Indigo → Vivid Violet */
+/* Director: Indigo → Purple → Pink */
 :root[data-role='director'] {
-    --accent-1: #6366f1;      /* Indigo 500 */
-    --accent-2: #a855f7;      /* Purple 500 */
-    --accent-3: #22d3ee;      /* Cyan 400 (glow accent) */
-    --accent-ink: #4f46e5;    /* Indigo 600 (text on light) */
-    --accent-soft: rgba(99, 102, 241, 0.14);
-    --accent-glow: rgba(168, 85, 247, 0.45);
+    --accent-1: #4f46e5;
+    --accent-mid: #9333ea;
+    --accent-2: #db2777;
+    --accent-ink: #7e22ce;
+    --accent-glow: rgb(147 51 234 / 0.45);
 }
 
-/* 🟢 Head — Emerald → Bright Cyan (Fresh & Energetic) */
+/* Head: Blue → Cyan → Emerald */
 :root[data-role='head'] {
-    --accent-1: #10b981;      /* Emerald 500 */
-    --accent-2: #06b6d4;      /* Cyan 500 */
-    --accent-3: #34d399;      /* Emerald 400 (glow accent) */
-    --accent-ink: #059669;    /* Emerald 600 */
-    --accent-soft: rgba(16, 185, 129, 0.14);
-    --accent-glow: rgba(6, 182, 212, 0.45);
+    --accent-1: #1d4ed8;
+    --accent-mid: #0e7490;
+    --accent-2: #047857;
+    --accent-ink: #0f766e;
+    --accent-glow: rgb(14 116 144 / 0.45);
 }
 
-/* 🟠 Employee — Sunset Orange → Hot Pink (Bold & Warm) */
+/* Employee: Orange → Rose → Amber */
 :root[data-role='employee'] {
-    --accent-1: #fb923c;      /* Orange 400 */
-    --accent-2: #ec4899;      /* Pink 500 */
-    --accent-3: #fbbf24;      /* Amber 400 (glow accent) */
-    --accent-ink: #ea580c;    /* Orange 600 */
-    --accent-soft: rgba(251, 146, 60, 0.14);
-    --accent-glow: rgba(236, 72, 153, 0.45);
+    --accent-1: #c2410c;
+    --accent-mid: #e11d48;
+    --accent-2: #b45309;
+    --accent-ink: #be123c;
+    --accent-glow: rgb(225 29 72 / 0.45);
 }
 
-/* ============================================================
-   Utility classes
-   ============================================================ */
+/* data-role na thakle (login page) default Director er rong */
+:root {
+    --accent-1: #4f46e5;
+    --accent-mid: #9333ea;
+    --accent-2: #db2777;
+    --accent-ink: #7e22ce;
+    --accent-glow: rgb(147 51 234 / 0.45);
+}
+
 @utility accent-gradient {
-    background-image: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-}
-
-@utility accent-gradient-soft {
-    background-image: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
+    background-image: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-mid) 55%, var(--accent-2) 100%);
 }
 
 @utility accent-ink {
     color: var(--accent-ink);
 }
 
-@utility accent-soft-bg {
-    background-color: var(--accent-soft);
-}
-
 @utility accent-glow {
-    box-shadow: 0 6px 24px var(--accent-glow);
-}
-
-/* Clickable button e hand cursor */
-@layer base {
-    button:not(:disabled) {
-        cursor: pointer;
-    }
-
-    a, button {
-        transition: all 0.25s ease;
-    }
-}
-
-/* Custom gradient scrollbar (bonus eye-catching) */
-::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-}
-::-webkit-scrollbar-track {
-    background: transparent;
-}
-::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--accent-1), var(--accent-2));
-    border-radius: 999px;
+    box-shadow: 0 18px 40px -12px var(--accent-glow);
 }

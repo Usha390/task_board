@@ -235,4 +235,31 @@ class TaskWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('tasks', ['id' => $task->id]);
     }
+
+
+
+        public function test_task_deadline_cannot_be_later_than_the_project_deadline(): void
+    {
+        [, , $head, $employee, $project] = $this->scenario();
+
+        $payload = [
+            'project_id' => $project->id,
+            'title' => 'Last minute task',
+            'assignee_id' => $employee->id,
+            'priority' => 'medium',
+        ];
+
+        $this->actingAs($head)
+            ->post(route('tasks.store'), $payload + ['deadline' => $project->deadline->copy()->addDay()->toDateString()])
+            ->assertSessionHasErrors('deadline');
+
+        $this->assertDatabaseCount('tasks', 0);
+
+        // Project er deadline er dine-i deya jay
+        $this->actingAs($head)
+            ->post(route('tasks.store'), $payload + ['deadline' => $project->deadline->toDateString()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('tasks', 1);
+    }
 }

@@ -98,14 +98,32 @@ class ProjectController extends Controller
         return view('projects.edit', compact('project', 'departments', 'hasTasks'));
     }
 
-    public function update(Request $request, Project $project): RedirectResponse
+        public function update(Request $request, Project $project): RedirectResponse
     {
         $hasTasks = $project->tasks()->exists();
+
+        // Project er deadline kono task er deadline er age hote parbe na
+        $latestTaskDeadline = $project->tasks()->max('deadline');
 
         $rules = [
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'deadline' => ['required', 'date'],
+            'deadline' => [
+                'bail',
+                'required',
+                'date',
+                function (string $attribute, mixed $value, \Closure $fail) use ($latestTaskDeadline) {
+                    if (! $latestTaskDeadline) {
+                        return;
+                    }
+
+                    $latest = \Illuminate\Support\Carbon::parse($latestTaskDeadline)->startOfDay();
+
+                    if (\Illuminate\Support\Carbon::parse($value)->startOfDay()->lt($latest)) {
+                        $fail('Some tasks end on ' . $latest->format('d M Y') . ', so the project deadline cannot be earlier than that.');
+                    }
+                },
+            ],
         ];
 
         // Task thakle department bodlano jabe na

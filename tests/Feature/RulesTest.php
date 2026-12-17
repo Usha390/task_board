@@ -223,4 +223,16 @@ class RulesTest extends TestCase
 
         $this->assertDatabaseCount('projects', 0);
     }
+
+
+        public function test_project_deadline_cannot_be_earlier_than_its_latest_task(): void
+    {
+        [$director, , $head, $employee, $project] = $this->scenario();
+        $this->makeTask($project, $employee, $head, ['deadline' => today()->addDays(20)->toDateString()]);
+
+        $this->actingAs($director)->put(route('projects.update', $project), [
+            'title' => $project->title,
+            'deadline' => today()->addDays(10)->toDateString(),
+        ])->assertSessionHasErrors('deadline');
+    }
 }
