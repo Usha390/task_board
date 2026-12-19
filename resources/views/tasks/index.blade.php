@@ -5,14 +5,25 @@
 
 <x-layouts.app :title="$isHead ? 'Tasks' : 'My Tasks'">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-extrabold">{{ $isHead ? 'Tasks' : 'My Tasks' }}</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ $isHead ? 'Tasks of your department, assigned to your employees.' : 'Tasks assigned to you.' }}
-                </p>
+        <div class="space-y-4">
+            {{-- Row 1: title (bame) ar New task button (dane) --}}
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold">{{ $isHead ? 'Tasks' : 'My Tasks' }}</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ $isHead ? 'Tasks of your department, assigned to your employees.' : 'Tasks assigned to you.' }}
+                    </p>
+                </div>
+
+                @if ($isHead)
+                    <a href="{{ route('tasks.create') }}"
+                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                        + New task
+                    </a>
+                @endif
             </div>
 
+            {{-- Row 2: filter gulo (bame) --}}
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center gap-2 text-sm">
                     <a href="{{ route('tasks.index', $filterParams) }}"
@@ -25,7 +36,7 @@
                     </a>
                 </div>
 
-                @if ($isHead)
+                @if ($projects->isNotEmpty())
                     <form method="GET" action="{{ route('tasks.index') }}" class="flex items-center gap-2">
                         @if ($filter === 'overdue')
                             <input type="hidden" name="filter" value="overdue">
@@ -40,11 +51,6 @@
                             @endforeach
                         </select>
                     </form>
-
-                    <a href="{{ route('tasks.create') }}"
-                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                        + New task
-                    </a>
                 @endif
             </div>
         </div>
