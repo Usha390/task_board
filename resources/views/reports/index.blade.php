@@ -28,7 +28,7 @@
                 @if ($taskSummary['total'] === 0)
                     <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">No tasks yet. The chart will appear once tasks are created.</p>
                 @else
-                    <div class="mt-4 h-72">
+                    <div class="relative mt-4 h-72" data-chart-box>
                         <canvas id="task-status-chart"></canvas>
                     </div>
                 @endif
@@ -40,7 +40,7 @@
                 @if ($taskSummary['total'] === 0 || $rows->isEmpty())
                     <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">No tasks yet. The chart will appear once tasks are created.</p>
                 @else
-                    <div class="mt-4 h-72">
+                     <div class="relative mt-4 h-72" data-chart-box>
                         <canvas id="department-chart"></canvas>
                     </div>
                 @endif

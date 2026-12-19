@@ -3,7 +3,16 @@ import './board';
 
 // Chart.js sudhu Reports page e load hoy, onno page e dhukbe na
 if (document.getElementById('reports-data')) {
-    import('./reports');
+    import('./reports').catch((error) => {
+        console.error('Could not load the charts:', error);
+
+        document.querySelectorAll('[data-chart-box]').forEach((box) => {
+            const message = document.createElement('p');
+            message.className = 'text-sm font-semibold text-rose-600 dark:text-rose-400';
+            message.textContent = 'Chart could not load: ' + error.message;
+            box.replaceChildren(message);
+        });
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
