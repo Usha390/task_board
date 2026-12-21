@@ -1,7 +1,7 @@
 <?php
 
 namespace Tests\Feature;
-
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -261,5 +261,23 @@ class TaskWorkflowTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('tasks', 1);
+    }
+
+        public function test_adding_a_task_reopens_a_completed_project(): void
+    {
+        [, , $head, $employee, $project] = $this->scenario();
+
+        $this->makeTask($project, $employee, $head, ['status' => Task::STATUS_DONE, 'title' => 'Old task']);
+        $project->update(['status' => Project::STATUS_COMPLETED]);
+
+        $this->actingAs($head)->post(route('tasks.store'), [
+            'project_id' => $project->id,
+            'title' => 'Follow-up task',
+            'assignee_id' => $employee->id,
+            'priority' => 'medium',
+            'deadline' => today()->addDays(5)->toDateString(),
+        ])->assertRedirect(route('tasks.index'))->assertSessionHas('success');
+
+        $this->assertSame('active', $project->fresh()->status);
     }
 }

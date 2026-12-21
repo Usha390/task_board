@@ -67,10 +67,10 @@
                             </button>
                         </form>
                     </div>
-                @elseif (auth()->user()->isHead() && $project->status === 'active')
+                                @elseif (auth()->user()->isHead())
                     <a href="{{ route('tasks.create', ['project' => $project->id]) }}"
                        class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                        + Add task
+                        {{ $project->status === 'completed' ? '+ Add task (reopens project)' : '+ Add task' }}
                     </a>
                 @endif
             </div>

@@ -61,6 +61,7 @@ class TaskController extends Controller
 
         return view('tasks.index', compact('tasks', 'projects', 'selectedProject', 'filter'));
     }
+
     public function show(Task $task): View
     {
         $this->ensureCanView($task);
@@ -79,13 +80,13 @@ class TaskController extends Controller
     {
         $user = Auth::user();
 
-        $projects = $this->activeProjects($user);
+        $projects = $this->assignableProjects($user);
         $employees = $this->departmentEmployees($user);
 
         if ($projects->isEmpty()) {
             return redirect()
                 ->route('tasks.index')
-                ->with('error', 'There are no active projects in your department yet.');
+                ->with('error', 'There are no projects in your department yet.');
         }
 
         if ($employees->isEmpty()) {
@@ -101,16 +102,15 @@ class TaskController extends Controller
         ]);
     }
 
-        public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $user = Auth::user();
 
         $data = $request->validate([
+            // Nijer department er je kono project (Active ba Completed)
             'project_id' => [
                 'required',
-                Rule::exists('projects', 'id')
-                    ->where('department_id', $user->department_id)
-                    ->where('status', Project::STATUS_ACTIVE),
+                Rule::exists('projects', 'id')->where('department_id', $user->department_id),
             ],
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -131,14 +131,25 @@ class TaskController extends Controller
             'status' => Task::STATUS_TODO,
         ]);
 
+        // Completed project e notun task dile project abar Active hoy
+        $project = Project::find($task->project_id);
+        $reopened = $project->status === Project::STATUS_COMPLETED;
+        $project->refreshStatus();
+
         // Assignee ke notification
         User::find($task->assignee_id)?->notify(
             new TaskNotification($task, 'assigned', "New task assigned to you: '{$task->title}'")
         );
 
+        $message = 'Task created and assigned successfully.';
+
+        if ($reopened) {
+            $message .= " The project '{$project->title}' was completed, so it is Active again.";
+        }
+
         return redirect()
             ->route('tasks.index')
-            ->with('success', 'Task created and assigned successfully.');
+            ->with('success', $message);
     }
 
     public function edit(Task $task): View|RedirectResponse
@@ -160,7 +171,7 @@ class TaskController extends Controller
         ]);
     }
 
-        public function update(Request $request, Task $task): RedirectResponse
+    public function update(Request $request, Task $task): RedirectResponse
     {
         $this->ensureHeadOwns($task);
 
@@ -230,18 +241,15 @@ class TaskController extends Controller
         // Baki shob task Done hole project nijei Completed hobe
         $project->refreshStatus();
 
-        // Phase 12: assignee er workload abar hisab kora hobe
-
         return redirect()
             ->route('tasks.index')
             ->with('success', "Task '{$title}' was deleted.");
     }
 
-    // Shudhu nijer department er active project
-    private function activeProjects(User $user): Collection
+    // Nijer department er shob project (Active ar Completed dutoi)
+    private function assignableProjects(User $user): Collection
     {
         return Project::where('department_id', $user->department_id)
-            ->where('status', Project::STATUS_ACTIVE)
             ->orderBy('title')
             ->get();
     }
@@ -270,6 +278,22 @@ class TaskController extends Controller
         return ! in_array($task->status, [Task::STATUS_TODO, Task::STATUS_IN_PROGRESS], true);
     }
 
+    // Task er deadline project er deadline er pore hote parbe na
+    private function withinProjectDeadline(?Project $project): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($project) {
+            if (! $project) {
+                return;
+            }
+
+            $taskDate = \Illuminate\Support\Carbon::parse($value)->startOfDay();
+
+            if ($taskDate->gt($project->deadline->copy()->startOfDay())) {
+                $fail('The task deadline cannot be later than the project deadline (' . $project->deadline->format('d M Y') . ').');
+            }
+        };
+    }
+
     // Head: nijer department er task. Employee: nijer task.
     private function ensureCanView(Task $task): void
     {
@@ -290,22 +314,5 @@ class TaskController extends Controller
         $task->loadMissing('project');
 
         abort_if((int) $task->project->department_id !== (int) Auth::user()->department_id, 403);
-    }
-
-
-        // Task er deadline project er deadline er pore hote parbe na
-    private function withinProjectDeadline(?Project $project): \Closure
-    {
-        return function (string $attribute, mixed $value, \Closure $fail) use ($project) {
-            if (! $project) {
-                return;
-            }
-
-            $taskDate = \Illuminate\Support\Carbon::parse($value)->startOfDay();
-
-            if ($taskDate->gt($project->deadline->copy()->startOfDay())) {
-                $fail('The task deadline cannot be later than the project deadline (' . $project->deadline->format('d M Y') . ').');
-            }
-        };
     }
 }
