@@ -13,15 +13,31 @@ use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
-    public function index(): View
+       public function index(Request $request): View
     {
-        $employees = User::with('department.head')
+        $departments = Department::orderBy('name')->get();
+
+        // ?department=ID (specific), ?department=none (department chhara), faka = shob
+        $filter = $request->query('department');
+
+        $query = User::with('department.head')
             ->whereIn('role', [User::ROLE_EMPLOYEE, User::ROLE_HEAD])
             ->orderByDesc('is_active')
-            ->orderBy('name')
-            ->get();
+            ->orderBy('name');
 
-        return view('employees.index', compact('employees'));
+        if ($filter === 'none') {
+            $query->whereNull('department_id');
+        } elseif ((int) $filter > 0) {
+            $query->where('department_id', (int) $filter);
+        }
+
+        $employees = $query->get();
+
+        return view('employees.index', [
+            'employees' => $employees,
+            'departments' => $departments,
+            'selectedDepartment' => $filter === 'none' ? 'none' : (int) $filter,
+        ]);
     }
 
     public function create(): View|RedirectResponse

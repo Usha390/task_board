@@ -1,18 +1,43 @@
 <x-layouts.app title="Projects">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-extrabold">Projects</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ auth()->user()->isDirector() ? 'All projects across the company.' : 'Projects assigned to your department.' }}
-                </p>
+        <div class="space-y-4">
+            {{-- Row 1: title (bame) ar New project button (dane) --}}
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold">Projects</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ auth()->user()->isDirector() ? 'All projects across the company.' : 'Projects assigned to your department.' }}
+                    </p>
+                </div>
+
+                @if (auth()->user()->isDirector())
+                    <a href="{{ route('projects.create') }}"
+                       class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                        + New project
+                    </a>
+                @endif
             </div>
 
+            {{-- Row 2: Department filter (shudhu Director, bame) --}}
             @if (auth()->user()->isDirector())
-                <a href="{{ route('projects.create') }}"
-                   class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                    + New project
-                </a>
+                <form method="GET" action="{{ route('projects.index') }}" class="flex flex-wrap items-center gap-3">
+                    <label for="department" class="text-sm text-gray-500 dark:text-gray-400">Department</label>
+                    <select id="department" name="department" onchange="this.form.submit()"
+                            class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                        <option value="">All Departments</option>
+                        @foreach ($departments as $department)
+                            <option value="{{ $department->id }}" @selected($selectedDepartment === $department->id)>{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+
+                    <span class="text-sm text-gray-500 dark:text-gray-400">
+                        {{ $projects->count() }} {{ $projects->count() === 1 ? 'project' : 'projects' }}
+                    </span>
+
+                    @if ($selectedDepartment > 0)
+                        <a href="{{ route('projects.index') }}" class="text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">Clear filter</a>
+                    @endif
+                </form>
             @endif
         </div>
 
@@ -20,10 +45,17 @@
             @if ($projects->isEmpty())
                 <div class="py-10 text-center">
                     <div class="text-5xl">📁</div>
-                    <p class="mt-4 font-semibold">No projects yet</p>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        {{ auth()->user()->isDirector() ? 'Create the first project and assign it to a department.' : 'Projects assigned to your department will appear here.' }}
-                    </p>
+
+                    @if ($selectedDepartment > 0)
+                        <p class="mt-4 font-semibold">No projects found</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">This department has no projects yet.</p>
+                        <a href="{{ route('projects.index') }}" class="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">Show all departments</a>
+                    @else
+                        <p class="mt-4 font-semibold">No projects yet</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            {{ auth()->user()->isDirector() ? 'Create the first project and assign it to a department.' : 'Projects assigned to your department will appear here.' }}
+                        </p>
+                    @endif
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -40,8 +72,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach ($projects as $project)
-                               
-                                 @php
+                                @php
                                     $percent = $project->tasks_count > 0
                                         ? (int) round($project->done_tasks_count / $project->tasks_count * 100)
                                         : 0;
@@ -80,10 +111,11 @@
                                             <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">Active</span>
                                         @endif
                                     </td>
-                                    <td class="py-3 text-right">
+                                    <td class="py-3">
                                         <div class="flex items-center justify-end gap-3">
                                             <a href="{{ route('projects.show', $project) }}"
                                                class="font-semibold text-blue-600 hover:underline dark:text-blue-400">View</a>
+
                                             @if (auth()->user()->isDirector())
                                                 <a href="{{ route('projects.edit', $project) }}"
                                                    class="font-semibold text-blue-600 hover:underline dark:text-blue-400">Edit</a>

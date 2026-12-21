@@ -16,9 +16,16 @@ use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
-    public function index(): View
+        public function index(Request $request): View
     {
         $user = Auth::user();
+
+        // Dropdown shudhu Director er jonno (Head er list to nijer department er)
+        $departments = $user->isDirector()
+            ? Department::orderBy('name')->get()
+            : collect();
+
+        $selectedDepartment = $user->isDirector() ? $request->integer('department') : 0;
 
         $projects = Project::with('department')
             ->withCount([
@@ -30,13 +37,15 @@ class ProjectController extends Controller
             ->when($user->isHead(), function ($query) use ($user) {
                 $query->where('department_id', $user->department_id);
             })
+            ->when($selectedDepartment > 0, function ($query) use ($selectedDepartment) {
+                $query->where('department_id', $selectedDepartment);
+            })
             ->orderByRaw("status = 'completed'")
             ->orderBy('deadline')
             ->get();
 
-        return view('projects.index', compact('projects'));
+        return view('projects.index', compact('projects', 'departments', 'selectedDepartment'));
     }
-
     public function show(Project $project): View
     {
         $this->ensureCanView($project);

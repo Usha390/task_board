@@ -1,22 +1,55 @@
 <x-layouts.app title="Employees">
     <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-extrabold">Employees</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Add employees, appoint Department Heads and manage who can log in.</p>
+        <div class="space-y-4">
+            {{-- Row 1: title (bame) ar Add button (dane) --}}
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-extrabold">Employees</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Add employees, appoint Department Heads and manage who can log in.</p>
+                </div>
+                <a href="{{ route('employees.create') }}"
+                   class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
+                    + Add employee
+                </a>
             </div>
-            <a href="{{ route('employees.create') }}"
-               class="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90">
-                + Add employee
-            </a>
+
+            {{-- Row 2: Department filter (bame) --}}
+            <form method="GET" action="{{ route('employees.index') }}" class="flex flex-wrap items-center gap-3">
+                <label for="department" class="text-sm text-gray-500 dark:text-gray-400">Department</label>
+                <select id="department" name="department" onchange="this.form.submit()"
+                        class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+                    <option value="">All Departments</option>
+                    @foreach ($departments as $department)
+                        <option value="{{ $department->id }}" @selected($selectedDepartment === $department->id)>{{ $department->name }}</option>
+                    @endforeach
+                    <option value="none" @selected($selectedDepartment === 'none')>No department</option>
+                </select>
+
+                <span class="text-sm text-gray-500 dark:text-gray-400">
+                    {{ $employees->count() }} {{ $employees->count() === 1 ? 'person' : 'people' }}
+                </span>
+
+                @if ($selectedDepartment !== 0)
+                    <a href="{{ route('employees.index') }}" class="text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">Clear filter</a>
+                @endif
+            </form>
         </div>
 
         <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
             @if ($employees->isEmpty())
                 <div class="py-10 text-center">
                     <div class="text-5xl">👥</div>
-                    <p class="mt-4 font-semibold">No employees yet</p>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create a department, then add your first employee.</p>
+
+                    @if ($selectedDepartment !== 0)
+                        <p class="mt-4 font-semibold">No employees found</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            {{ $selectedDepartment === 'none' ? 'Everyone has a department.' : 'There are no employees in this department yet.' }}
+                        </p>
+                        <a href="{{ route('employees.index') }}" class="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">Show all departments</a>
+                    @else
+                        <p class="mt-4 font-semibold">No employees yet</p>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create a department, then add your first employee.</p>
+                    @endif
                 </div>
             @else
                 <div class="overflow-x-auto">

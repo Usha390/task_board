@@ -235,4 +235,36 @@ class RulesTest extends TestCase
             'deadline' => today()->addDays(10)->toDateString(),
         ])->assertSessionHasErrors('deadline');
     }
+
+        public function test_director_can_filter_employees_and_projects_by_department(): void
+    {
+        [$director, $department, , $employee] = $this->scenario();
+
+        $hr = $this->makeDepartment('HR');
+        $this->makeUser(User::ROLE_EMPLOYEE, $hr, ['name' => 'Outsider Person']);
+        $this->makeProject($hr, $director, ['title' => 'HR Hiring Drive']);
+
+        // Default: shob department
+        $this->actingAs($director)->get(route('employees.index'))
+            ->assertOk()->assertSee($employee->name)->assertSee('Outsider Person');
+        $this->actingAs($director)->get(route('projects.index'))
+            ->assertOk()->assertSee('Website Redesign')->assertSee('HR Hiring Drive');
+
+        // Specific department
+        $this->actingAs($director)->get(route('employees.index', ['department' => $department->id]))
+            ->assertOk()->assertSee($employee->name)->assertDontSee('Outsider Person');
+        $this->actingAs($director)->get(route('projects.index', ['department' => $department->id]))
+            ->assertOk()->assertSee('Website Redesign')->assertDontSee('HR Hiring Drive');
+    }
+
+    public function test_head_cannot_use_the_department_filter_to_see_other_departments(): void
+    {
+        [$director, , $head] = $this->scenario();
+
+        $hr = $this->makeDepartment('HR');
+        $this->makeProject($hr, $director, ['title' => 'HR Hiring Drive']);
+
+        $this->actingAs($head)->get(route('projects.index', ['department' => $hr->id]))
+            ->assertOk()->assertDontSee('HR Hiring Drive');
+    }
 }
