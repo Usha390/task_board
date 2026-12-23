@@ -13,14 +13,14 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100">
-    <div class="flex min-h-screen flex-col md:flex-row">
+<body class="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100 md:h-screen md:overflow-hidden">
+    <div class="flex min-h-screen flex-col md:h-screen md:min-h-0 md:flex-row">
 
         <x-sidebar />
 
-        <div class="flex min-w-0 flex-1 flex-col">
-            {{-- Top bar --}}
-            <header class="flex items-center justify-between bg-white px-6 py-3 shadow-sm dark:bg-gray-800">
+        <div class="flex min-w-0 flex-1 flex-col md:min-h-0">
+            {{-- Top bar (sthir thake) --}}
+            <header class="relative z-10 flex shrink-0 items-center justify-between bg-white px-6 py-3 shadow-sm dark:bg-gray-800">
                 <button id="sidebar-toggle" type="button"
                         class="rounded-lg border border-gray-300 px-3 py-1 text-sm md:hidden dark:border-gray-600">
                     Menu
@@ -46,6 +46,7 @@
                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ ucfirst(auth()->user()->role) }}</div>
                         </div>
                     </a>
+
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="rounded-lg bg-rose-600 px-3 py-1 text-sm font-medium text-white hover:bg-rose-700">
@@ -55,8 +56,8 @@
                 </div>
             </header>
 
-            {{-- Page content --}}
-            <main class="flex-1 p-4 sm:p-6">
+            {{-- Page content (shudhu eta scroll hoy) --}}
+            <main class="flex-1 p-4 sm:p-6 md:min-h-0 md:overflow-y-auto">
                 @if (session('success'))
                     <div class="mb-6 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
                         {{ session('success') }}

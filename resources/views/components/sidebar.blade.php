@@ -26,8 +26,8 @@
     $items = $menus[$user->role] ?? [];
 @endphp
 
-<aside id="sidebar" class="accent-gradient hidden w-full shrink-0 text-white shadow-lg md:flex md:w-64 md:flex-col">
-    <div class="flex items-center gap-3 px-6 py-6">
+<aside id="sidebar" class="accent-gradient hidden w-full shrink-0 text-white shadow-lg md:flex md:w-64 md:flex-col md:overflow-y-auto">
+    <div class="flex items-center gap-3 p-4">
         <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-xl">📋</span>
         <span class="text-xl font-extrabold tracking-tight">{{ config('app.name') }}</span>
     </div>
