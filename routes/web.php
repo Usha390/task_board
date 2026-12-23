@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
@@ -27,6 +28,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::post('/theme', [ThemeController::class, 'update'])->name('theme.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Shob role nijer profile ar password dekhte/bodlate pare
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')
+        ->name('profile.password');
 
     Route::middleware('role:director')->group(function () {
         Route::get('/director/dashboard', [DashboardController::class, 'director'])->name('director.dashboard');

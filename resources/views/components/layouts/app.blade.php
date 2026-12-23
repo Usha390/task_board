@@ -36,7 +36,8 @@
                         <span class="hidden dark:inline">☀️ Light</span>
                     </button>
 
-                    <div class="flex items-center gap-3">
+                    <a href="{{ route('profile.edit') }}" title="My profile"
+                       class="flex items-center gap-3 rounded-lg px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-700">
                         <div class="accent-gradient flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white">
                             {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
                         </div>
@@ -44,8 +45,7 @@
                             <div class="font-semibold">{{ auth()->user()->name }}</div>
                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ ucfirst(auth()->user()->role) }}</div>
                         </div>
-                    </div>
-
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="rounded-lg bg-rose-600 px-3 py-1 text-sm font-medium text-white hover:bg-rose-700">
